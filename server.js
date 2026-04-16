@@ -46,16 +46,22 @@ async function main() {
   // Iniciar scheduler
   startScheduler();
 
-  // Sincronización inicial al arrancar (si la BD está vacía)
+  // Seed + sincronización inicial al arrancar
   try {
-    const { getStats } = require('./db/database');
+    const { getStats, upsertAyuda } = require('./db/database');
+    const SEED = require('./db/seed');
     const stats = getStats();
+
     if (stats.total === 0) {
-      console.log('[Init] Base de datos vacía, ejecutando sincronización inicial...');
-      runSync(null).catch(err => console.error('[Init] Error en sync inicial:', err.message));
-    } else {
-      console.log(`[Init] BD con ${stats.total} ayudas, omitiendo sync inicial`);
+      console.log('[Init] Base de datos vacía, insertando datos semilla...');
+      for (const ayuda of SEED) {
+        try { upsertAyuda(ayuda); } catch (_) {}
+      }
+      console.log(`[Init] ${SEED.length} ayudas semilla insertadas`);
     }
+
+    console.log('[Init] Ejecutando sincronización con fuentes oficiales...');
+    runSync(null).catch(err => console.error('[Init] Error en sync inicial:', err.message));
   } catch (err) {
     console.error('[Init] Error al verificar BD:', err.message);
   }
