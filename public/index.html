@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AyudasVigo — Subvenciones y Ayudas del Concello de Vigo</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛️</text></svg>" />
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-logo">
+        <span class="logo-icon">🏛️</span>
+        <div>
+          <h1>AyudasVigo</h1>
+          <p class="header-tagline">Subvenciones y ayudas públicas del Concello de Vigo</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="sync-status" id="syncStatus">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncLabel">Cargando...</span>
+        </div>
+        <button class="btn btn-primary" id="btnSync" onclick="triggerSync()">
+          <span class="btn-icon">↻</span> Actualizar datos
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-item">
+      <span class="stat-value" id="statTotal">—</span>
+      <span class="stat-label">Total ayudas</span>
+    </div>
+    <div class="stat-item stat-open">
+      <span class="stat-value" id="statOpen">—</span>
+      <span class="stat-label">Abiertas</span>
+    </div>
+    <div class="stat-item stat-soon">
+      <span class="stat-value" id="statSoon">—</span>
+      <span class="stat-label">Próximas</span>
+    </div>
+    <div class="stat-item stat-closed">
+      <span class="stat-value" id="statClosed">—</span>
+      <span class="stat-label">Cerradas</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value" id="statBdns">—</span>
+      <span class="stat-label">Fuente BDNS</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value" id="statConcello">—</span>
+      <span class="stat-label">Fuente Concello</span>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <!-- FILTERS SIDEBAR -->
+    <aside class="sidebar">
+      <div class="filter-section">
+        <h3 class="filter-title">Buscar</h3>
+        <div class="search-box">
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="Buscar ayudas..."
+            autocomplete="off"
+          />
+          <button class="search-clear" id="searchClear" onclick="clearSearch()" title="Limpiar búsqueda">×</button>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <h3 class="filter-title">Estado</h3>
+        <div class="filter-group" id="filterEstado">
+          <label class="filter-option active" data-value="">
+            <input type="radio" name="estado" value="" checked /> Todos
+          </label>
+          <label class="filter-option" data-value="abierto">
+            <input type="radio" name="estado" value="abierto" />
+            <span class="badge badge-open">Abierto</span>
+          </label>
+          <label class="filter-option" data-value="proximo">
+            <input type="radio" name="estado" value="proximo" />
+            <span class="badge badge-soon">Próximo</span>
+          </label>
+          <label class="filter-option" data-value="cerrado">
+            <input type="radio" name="estado" value="cerrado" />
+            <span class="badge badge-closed">Cerrado</span>
+          </label>
+          <label class="filter-option" data-value="desconocido">
+            <input type="radio" name="estado" value="desconocido" />
+            <span class="badge badge-unknown">Desconocido</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <h3 class="filter-title">Fuente</h3>
+        <div class="filter-group" id="filterFuente">
+          <label class="filter-option active" data-value="">
+            <input type="radio" name="fuente" value="" checked /> Todas
+          </label>
+          <label class="filter-option" data-value="bdns">
+            <input type="radio" name="fuente" value="bdns" /> BDNS Nacional
+          </label>
+          <label class="filter-option" data-value="concello">
+            <input type="radio" name="fuente" value="concello" /> Concello de Vigo
+          </label>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <h3 class="filter-title">Categoría</h3>
+        <div class="filter-group" id="filterCategoria">
+          <label class="filter-option active" data-value="">
+            <input type="radio" name="categoria" value="" checked /> Todas
+          </label>
+          <!-- Categorías cargadas dinámicamente -->
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <button class="btn btn-secondary btn-block" onclick="resetFilters()">Limpiar filtros</button>
+      </div>
+    </aside>
+
+    <!-- RESULTS -->
+    <section class="results">
+      <div class="results-header">
+        <div class="results-info">
+          <span id="resultsCount">Cargando...</span>
+        </div>
+        <div class="results-sort">
+          <label for="sortSelect">Ordenar:</label>
+          <select id="sortSelect" onchange="loadAyudas()">
+            <option value="">Por defecto (estado + fecha cierre)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Lista de ayudas -->
+      <div class="ayudas-list" id="ayudasList">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Cargando ayudas...</p>
+        </div>
+      </div>
+
+      <!-- Paginación -->
+      <div class="pagination" id="pagination"></div>
+    </section>
+  </main>
+
+  <!-- MODAL DETALLE -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="closeModal()"></div>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <button class="modal-close" onclick="closeModal()" aria-label="Cerrar">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- SYNC PROGRESS OVERLAY -->
+  <div class="sync-overlay" id="syncOverlay" hidden>
+    <div class="sync-overlay-inner">
+      <div class="spinner spinner-large"></div>
+      <p>Sincronizando datos...</p>
+      <p class="sync-sub">Esto puede tardar unos minutos</p>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
